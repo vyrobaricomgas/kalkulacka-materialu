@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulačka hmotnosti materiálu (Dílenský pomocník)</title>
+    <!-- Načtení Tailwind CSS přes CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Načtení knihovny SheetJS pro export do Excelu (.xlsx) -->
+    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+    <!-- Nastavení fontu Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Skrytí šipek u number inputů pro čistší vzhled */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            opacity: 0.6;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen antialiased selection:bg-amber-500 selection:text-slate-900">
+
+    <!-- Horní lišta -->
+    <header class="bg-slate-950/80 border-b border-slate-800 sticky top-0 z-10 backdrop-blur-md">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-500 flex items-center justify-center text-slate-950 font-bold shadow-lg shadow-amber-500/20">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Kalkulačka hmotnosti materiálu</h1>
+                    <p class="text-xs sm:text-sm text-slate-400">Dílenský pomocník • Okamžitý výpočet v reálném čase</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-slate-400 bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-800 self-start sm:self-auto">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                Rozměry zadávejte v mm
+            </div>
+        </div>
+    </header>
+
+    <!-- Hlavní obsah -->
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+        <!-- Horní sekce: Výběr a vstupy + Okamžité výsledky -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+            <!-- Levý panel: Konfigurace -->
+            <section class="lg:col-span-7 bg-slate-800/70 border border-slate-700/80 rounded-2xl p-5 sm:p-6 shadow-xl space-y-6">
+                
+                <!-- 1. Výběr tvaru materiálu -->
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">
+                        1. Tvar materiálu
+                    </label>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5" id="shapeButtons">
+                        <button type="button" data-shape="plech" class="shape-btn active flex flex-col items-center justify-center p-3 rounded-xl border-2 border-amber-500 bg-amber-500/15 text-amber-400 transition-all cursor-pointer">
+                            <svg class="w-7 h-7 mb-1.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                <rect x="3" y="6" width="18" height="12" rx="1" />
+                                <line x1="3" y1="10" x2="21" y2="10" stroke-dasharray="2 2"/>
+                            </svg>
+                            <span class="text-xs font-semibold">Plech / Tabule</span>
+                        </button>
+                        <button type="button" data-shape="kulatina" class="shape-btn flex flex-col items-center justify-center p-3 rounded-xl border-2 border-slate-700 bg-slate-900/60 text-slate-300 hover:border-slate-500 transition-all cursor-pointer">
+                            <svg class="w-7 h-7 mb-1.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                <circle cx="12" cy="12" r="7" fill="currentColor" fill-opacity="0.2" />
+                            </svg>
+                            <span class="text-xs font-semibold">Plná kulatina</span>
+                        </button>
+                        <button type="button" data-shape="trubka" class="shape-btn flex flex-col items-center justify-center p-3 rounded-xl border-2 border-slate-700 bg-slate-900/60 text-slate-300 hover:border-slate-500 transition-all cursor-pointer">
+                            <svg class="w-7 h-7 mb-1.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                <circle cx="12" cy="12" r="7.5" />
+                                <circle cx="12" cy="12" r="4.5" />
+                            </svg>
+                            <span class="text-xs font-semibold">Trubka</span>
+                        </button>
+                        <button type="button" data-shape="jakl" class="shape-btn flex flex-col items-center justify-center p-3 rounded-xl border-2 border-slate-700 bg-slate-900/60 text-slate-300 hover:border-slate-500 transition-all cursor-pointer">
+                            <svg class="w-7 h-7 mb-1.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                <rect x="4" y="5" width="16" height="14" rx="1.5" />
+                                <rect x="7.5" y="8.5" width="9" height="7" rx="0.5" />
+                            </svg>
+                            <span class="text-xs font-semibold">Jakl (profil)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. Výběr materiálu a hustoty -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="materialSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+                            2. Materiál
+                        </label>
+                        <select id="materialSelect" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition">
+                            <option value="7.85" data-name="Ocel (S235/S355)">Ocel — 7.85 g/cm³</option>
+                            <option value="8.00" data-name="Nerez 304/316L">Nerez 304/316L — 8.00 g/cm³</option>
+                            <option value="2.70" data-name="Hliník (Al)">Hliník — 2.70 g/cm³</option>
+                            <option value="8.96" data-name="Měď (Cu)">Měď — 8.96 g/cm³</option>
+                            <option value="8.50" data-name="Mosaz (CuZn)">Mosaz — 8.50 g/cm³</option>
+                            <option value="custom" data-name="Vlastní materiál">Vlastní hustota…</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="densityInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+                            Hustota (g/cm³)
+                        </label>
+                        <input type="number" id="densityInput" step="0.01" min="0.1" value="7.85" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition">
+                    </div>
+                </div>
+
+                <!-- 3. Dynamické rozměry v mm -->
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">
+                        3. Rozměry (mm) a množství
+                    </label>
+                    <div id="dimensionsContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- Dynamicky doplňováno pomocí JavaScriptu -->
+                    </div>
+                </div>
+
+                <!-- Počet kusů a volitelná poznámka -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-slate-700/70">
+                    <div>
+                        <label for="quantityInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+                            Počet kusů (ks)
+                        </label>
+                        <input type="number" id="quantityInput" step="1" min="1" value="1" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label for="noteInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+                            Poznámka / označení (volitelné)
+                        </label>
+                        <input type="text" id="noteInput" placeholder="např. Výpalky bočnice, Rám A…" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition">
+                    </div>
+                </div>
+
+                <!-- Chybová hláška (pokud jsou neplatné rozměry) -->
+                <div id="validationWarning" class="hidden text-xs text-rose-300 bg-rose-500/15 border border-rose-500/40 rounded-xl px-4 py-2.5"></div>
+            </section>
+
+            <!-- Pravý panel: Okamžité výsledky -->
+            <aside class="lg:col-span-5 flex flex-col gap-4">
+                <div class="bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700/80 rounded-2xl p-5 sm:p-6 shadow-xl flex-1 flex flex-col justify-between space-y-6">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 class="text-xs font-semibold uppercase tracking-wider text-amber-400">Výsledek výpočtu</h2>
+                            <span id="currentShapeBadge" class="text-xs font-medium bg-slate-700/80 text-slate-200 px-2.5 py-1 rounded-lg">Plech / Tabule</span>
+                        </div>
+
+                        <!-- Hlavní metrika: Celková hmotnost -->
+                        <div class="bg-slate-950/60 border border-slate-700/60 rounded-2xl p-4 sm:p-5 mb-4">
+                            <p class="text-xs text-slate-400 mb-1">Celková hmotnost všech kusů</p>
+                            <div class="flex items-baseline gap-2">
+                                <span id="resTotalWeight" class="text-3xl sm:text-4xl font-bold text-amber-400 tabular-nums">0.00</span>
+                                <span class="text-lg font-medium text-slate-400">kg</span>
+                            </div>
+                        </div>
+
+                        <!-- Dílčí metriky -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3 gap-3">
+                            <div class="bg-slate-900/70 border border-slate-700/50 rounded-xl p-3.5">
+                                <p class="text-[11px] text-slate-400 uppercase tracking-wide mb-1">1 kus</p>
+                                <p class="text-base sm:text-lg font-bold text-white tabular-nums"><span id="resUnitWeight">0.00</span> <span class="text-xs font-normal text-slate-400">kg</span></p>
+                            </div>
+                            <div class="bg-slate-900/70 border border-slate-700/50 rounded-xl p-3.5">
+                                <p class="text-[11px] text-slate-400 uppercase tracking-wide mb-1">Povrch celkem</p>
+                                <p class="text-base sm:text-lg font-bold text-white tabular-nums"><span id="resSurfaceArea">0.00</span> <span class="text-xs font-normal text-slate-400">m²</span></p>
+                            </div>
+                            <div class="bg-slate-900/70 border border-slate-700/50 rounded-xl p-3.5">
+                                <p class="text-[11px] text-slate-400 uppercase tracking-wide mb-1">Objem celkem</p>
+                                <p class="text-base sm:text-lg font-bold text-white tabular-nums"><span id="resVolume">0.00</span> <span class="text-xs font-normal text-slate-400">dm³</span></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tlačítko pro přidání do seznamu položek -->
+                    <button type="button" id="addToListBtn" class="w-full py-3.5 px-4 bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 font-bold rounded-xl shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2 transition cursor-pointer">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                        </svg>
+                        Přidat do seznamu položek
+                    </button>
+                </div>
+            </aside>
+        </div>
+
+        <!-- Spodní sekce: Tabulka položek zakázky -->
+        <section class="bg-slate-800/70 border border-slate-700/80 rounded-2xl p-5 sm:p-6 shadow-xl">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold text-white">Seznam položek zakázky</h2>
+                    <p class="text-xs text-slate-400">Souhrn všech přidaných dílů a profilů</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+                    <div class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-right">
+                        <span class="block text-[10px] uppercase tracking-wider text-slate-400">Celková hmotnost zakázky</span>
+                        <span id="orderTotalWeight" class="text-lg font-bold text-amber-400 tabular-nums">0,00 kg</span>
+                    </div>
+                    <button type="button" id="exportExcelBtn" class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] px-3.5 py-2.5 rounded-xl shadow-lg shadow-emerald-600/20 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed" disabled>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        Export do Excelu (.xlsx)
+                    </button>
+                    <button type="button" id="exportCsvBtn" class="flex items-center gap-1.5 text-xs font-semibold text-slate-200 bg-slate-700 hover:bg-slate-600 active:scale-[0.98] border border-slate-600 px-3 py-2.5 rounded-xl transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed" disabled>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        Export CSV
+                    </button>
+                    <button type="button" id="clearListBtn" class="hidden text-xs font-medium text-rose-400 hover:text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 px-3 py-2.5 rounded-xl transition cursor-pointer">
+                        Vymazat vše
+                    </button>
+                </div>
+            </div>
+
+            <!-- Responzivní tabulka -->
+            <div class="overflow-x-auto rounded-xl border border-slate-700/70">
+                <table class="w-full text-left border-collapse min-w-[640px]">
+                    <thead>
+                        <tr class="bg-slate-900/90 text-slate-400 text-[11px] uppercase tracking-wider border-b border-slate-700">
+                            <th class="py-3 px-4 font-semibold">Položka / Tvar</th>
+                            <th class="py-3 px-4 font-semibold">Materiál</th>
+                            <th class="py-3 px-4 font-semibold">Rozměry (mm)</th>
+                            <th class="py-3 px-4 font-semibold text-right">Počet</th>
+                            <th class="py-3 px-4 font-semibold text-right">1 ks (kg)</th>
+                            <th class="py-3 px-4 font-semibold text-right">Celkem (kg)</th>
+                            <th class="py-3 px-4 font-semibold text-center w-16">Akce</th>
+                        </tr>
+                    </thead>
+                    <tbody id="itemsTableBody" class="divide-y divide-slate-700/60 text-sm">
+                        <tr id="emptyStateRow">
+                            <td colspan="7" class="py-8 px-4 text-center text-slate-400 text-sm">
+                                Zatím jste nepřidali žádnou položku. Nastavte rozměry výše a klikněte na <strong class="text-amber-400">Přidat do seznamu položek</strong>.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- Jednoduchý toast pro zpětnou vazbu -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-emerald-600 text-white text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+        Položka přidána do seznamu
+    </div>
+
+    <script>
+        /**
+         * Konfigurace tvarů materiálu a jejich vstupních polí (všechny rozměry v mm)
+         */
+        const SHAPES = {
+            plech: {
+                name: 'Plech / Tabule',
+                fields: [
+                    { id: 'length', label: 'Délka (L)', defaultVal: 1000, placeholder: 'mm' },
+                    { id: 'width', label: 'Šířka (B)', defaultVal: 500, placeholder: 'mm' },
+                    { id: 'thickness', label: 'Tloušťka (t)', defaultVal: 5, placeholder: 'mm' }
+                ]
+            },
+            kulatina: {
+                name: 'Plná kulatina',
+                fields: [
+                    { id: 'diameter', label: 'Průměr (D)', defaultVal: 40, placeholder: 'mm' },
+                    { id: 'length', label: 'Délka (L)', defaultVal: 1000, placeholder: 'mm' }
+                ]
+            },
+            trubka: {
+                name: 'Trubka',
+                fields: [
+                    { id: 'outerDiameter', label: 'Vnější průměr (D)', defaultVal: 60, placeholder: 'mm' },
+                    { id: 'thickness', label: 'Tloušťka stěny (t)', defaultVal: 3, placeholder: 'mm' },
+                    { id: 'length', label: 'Délka (L)', defaultVal: 1000, placeholder: 'mm' }
+                ]
+            },
+            jakl: {
+                name: 'Jakl (profil)',
+                fields: [
+                    { id: 'sideA', label: 'Strana A (výška)', defaultVal: 60, placeholder: 'mm' },
+                    { id: 'sideB', label: 'Strana B (šířka)', defaultVal: 40, placeholder: 'mm' },
+                    { id: 'thickness', label: 'Tloušťka stěny (t)', defaultVal: 3, placeholder: 'mm' },
+                    { id: 'length', label: 'Délka (L)', defaultVal: 1000, placeholder: 'mm' }
+                ]
+            }
+        };
+
+        // Aktuální stav aplikace
+        let currentShape = 'plech';
+        let orderItems = [];
+        let lastCalculation = null;
+
+        // Reference na DOM prvky
+        const dimensionsContainer = document.getElementById('dimensionsContainer');
+        const materialSelect = document.getElementById('materialSelect');
+        const densityInput = document.getElementById('densityInput');
+        const quantityInput = document.getElementById('quantityInput');
+        const noteInput = document.getElementById('noteInput');
+        const validationWarning = document.getElementById('validationWarning');
+        const currentShapeBadge = document.getElementById('currentShapeBadge');
+
+        const resTotalWeight = document.getElementById('resTotalWeight');
+        const resUnitWeight = document.getElementById('resUnitWeight');
+        const resSurfaceArea = document.getElementById('resSurfaceArea');
+        const resVolume = document.getElementById('resVolume');
+
+        const addToListBtn = document.getElementById('addToListBtn');
+        const clearListBtn = document.getElementById('clearListBtn');
+        const exportExcelBtn = document.getElementById('exportExcelBtn');
+        const exportCsvBtn = document.getElementById('exportCsvBtn');
+        const itemsTableBody = document.getElementById('itemsTableBody');
+        const orderTotalWeight = document.getElementById('orderTotalWeight');
+        const toast = document.getElementById('toast');
+
+        /**
+         * Vykreslí vstupní pole pro rozměry podle aktuálně zvoleného tvaru
+         */
+        function renderDimensionInputs() {
+            const shapeConfig = SHAPES[currentShape];
+            currentShapeBadge.textContent = shapeConfig.name;
+            dimensionsContainer.innerHTML = '';
+
+            shapeConfig.fields.forEach(field => {
+                const wrapper = document.createElement('div');
+                wrapper.innerHTML = `
+                    <label for="dim_${field.id}" class="block text-xs font-medium text-slate-300 mb-1.5">
+                        ${field.label}
+                    </label>
+                    <div class="relative">
+                        <input
+                            type="number"
+                            id="dim_${field.id}"
+                            step="0.1"
+                            min="0.1"
+                            value="${field.defaultVal}"
+                            placeholder="${field.placeholder}"
+                            class="dim-input w-full bg-slate-900 border border-slate-700 rounded-xl pl-3.5 pr-11 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition"
+                        />
+                        <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-500 pointer-events-none">mm</span>
+                    </div>
+                `;
+                dimensionsContainer.appendChild(wrapper);
+            });
+
+            // Napojení živého přepočtu na nová pole
+            document.querySelectorAll('.dim-input').forEach(input => {
+                input.addEventListener('input', calculate);
+            });
+
+            calculate();
+        }
+
+        /**
+         * Pomocná funkce pro zobrazení varování
+         */
+        function showWarning(message) {
+            if (message) {
+                validationWarning.textContent = message;
+                validationWarning.classList.remove('hidden');
+            } else {
+                validationWarning.classList.add('hidden');
+            }
+        }
+
+        /**
+         * Zobrazí krátké oznámení (toast)
+         */
+        function showToast(message) {
+            toast.textContent = message;
+            toast.classList.remove('opacity-0');
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 2200);
+        }
+
+        /**
+         * Formátování čísel do českého přehledného formátu
+         */
+        function formatNumber(val, decimals = 2) {
+            return Number(val).toLocaleString('cs-CZ', {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
+            });
+        }
+
+        /**
+         * Hlavní výpočetní funkce (všechny vstupy v mm, hustota v g/cm³)
+         * 1 dm³ = 1 000 000 mm³
+         * 1 kg = 1 dm³ * hustota(g/cm³)  [protože 1 g/cm³ = 1 kg/dm³]
+         * 1 m² = 1 000 000 mm²
+         */
+        function calculate() {
+            const density = parseFloat(densityInput.value) || 0;
+            const qty = Math.max(1, parseInt(quantityInput.value, 10) || 1);
+
+            if (density <= 0) {
+                showWarning('Zadejte platnou hustotu větší než 0 g/cm³.');
+                resetOutputs();
+                return;
+            }
+
+            let volumeMm3 = 0;      // Objem 1 kusu v mm³
+            let surfaceMm2 = 0;     // Povrch 1 kusu v mm²
+            let dimSummary = '';    // Textový popis rozměrů do tabulky
+            let error = '';
+
+            if (currentShape === 'plech') {
+                const L = parseFloat(document.getElementById('dim_length')?.value) || 0;
+                const B = parseFloat(document.getElementById('dim_width')?.value) || 0;
+                const t = parseFloat(document.getElementById('dim_thickness')?.value) || 0;
+
+                if (L <= 0 || B <= 0 || t <= 0) error = 'Všechny rozměry plechu musí být větší než 0 mm.';
+                volumeMm3 = L * B * t;
+                surfaceMm2 = 2 * (L * B + L * t + B * t);
+                dimSummary = `${L} × ${B} × ${t}`;
+
+            } else if (currentShape === 'kulatina') {
+                const D = parseFloat(document.getElementById('dim_diameter')?.value) || 0;
+                const L = parseFloat(document.getElementById('dim_length')?.value) || 0;
+
+                if (D <= 0 || L <= 0) error = 'Průměr i délka kulatiny musí být větší než 0 mm.';
+                const r = D / 2;
+                volumeMm3 = Math.PI * r * r * L;
+                surfaceMm2 = 2 * Math.PI * r * L + 2 * Math.PI * r * r;
+                dimSummary = `Ø ${D} × ${L}`;
+
+            } else if (currentShape === 'trubka') {
+                const D = parseFloat(document.getElementById('dim_outerDiameter')?.value) || 0;
+                const t = parseFloat(document.getElementById('dim_thickness')?.value) || 0;
+                const L = parseFloat(document.getElementById('dim_length')?.value) || 0;
+
+                if (D <= 0 || t <= 0 || L <= 0) {
+                    error = 'Všechny rozměry trubky musí být větší než 0 mm.';
+                } else if (t >= D / 2) {
+                    error = 'Tloušťka stěny (t) musí být menší než polovina vnějšího průměru (D/2).';
+                }
+
+                const R = D / 2;
+                const r = R - t;
+                volumeMm3 = Math.PI * (R * R - r * r) * L;
+                // Povrch vnější + vnitřní plášť + obě čela
+                surfaceMm2 = 2 * Math.PI * R * L + 2 * Math.PI * r * L + 2 * Math.PI * (R * R - r * r);
+                dimSummary = `Ø ${D} × ${t} × ${L}`;
+
+            } else if (currentShape === 'jakl') {
+                const A = parseFloat(document.getElementById('dim_sideA')?.value) || 0;
+                const B = parseFloat(document.getElementById('dim_sideB')?.value) || 0;
+                const t = parseFloat(document.getElementById('dim_thickness')?.value) || 0;
+                const L = parseFloat(document.getElementById('dim_length')?.value) || 0;
+
+                if (A <= 0 || B <= 0 || t <= 0 || L <= 0) {
+                    error = 'Všechny rozměry jaklu musí být větší než 0 mm.';
+                } else if (2 * t >= Math.min(A, B)) {
+                    error = 'Dvojnásobek tloušťky stěny (2×t) musí být menší než nejkratší strana profilu.';
+                }
+
+                const innerA = A - 2 * t;
+                const innerB = B - 2 * t;
+                const crossSection = (A * B) - (innerA * innerB);
+                volumeMm3 = crossSection * L;
+                // Vnější povrch (běžně relevantní pro nátěr/zinkování) + čela
+                surfaceMm2 = 2 * (A + B) * L + 2 * crossSection;
+                dimSummary = `${A} × ${B} × ${t} × ${L}`;
+            }
+
+            if (error) {
+                showWarning(error);
+                resetOutputs();
+                return;
+            }
+
+            showWarning('');
+
+            const unitVolumeDm3 = volumeMm3 / 1_000_000;
+            const totalVolumeDm3 = unitVolumeDm3 * qty;
+            const unitWeightKg = unitVolumeDm3 * density;
+            const totalWeightKg = unitWeightKg * qty;
+            const totalSurfaceM2 = (surfaceMm2 / 1_000_000) * qty;
+
+            resUnitWeight.textContent = formatNumber(unitWeightKg, 2);
+            resTotalWeight.textContent = formatNumber(totalWeightKg, 2);
+            resSurfaceArea.textContent = formatNumber(totalSurfaceM2, 3);
+            resVolume.textContent = formatNumber(totalVolumeDm3, 3);
+
+            const selectedOption = materialSelect.options[materialSelect.selectedIndex];
+            const materialName = selectedOption.dataset.name || 'Vlastní materiál';
+
+            lastCalculation = {
+                shapeName: SHAPES[currentShape].name,
+                materialName: materialName,
+                density: density,
+                dimSummary: dimSummary,
+                qty: qty,
+                unitWeightKg: unitWeightKg,
+                totalWeightKg: totalWeightKg,
+                totalSurfaceM2: totalSurfaceM2,
+                totalVolumeDm3: totalVolumeDm3,
+                note: noteInput.value.trim()
+            };
+        }
+
+        function resetOutputs() {
+            resUnitWeight.textContent = '0,00';
+            resTotalWeight.textContent = '0,00';
+            resSurfaceArea.textContent = '0,000';
+            resVolume.textContent = '0,000';
+            lastCalculation = null;
+        }
+
+        /**
+         * Přidá aktuálně spočítanou položku do tabulky zakázky
+         */
+        function addCurrentItemToList() {
+            if (!lastCalculation) {
+                showWarning('Nejdříve opravte zadané rozměry pro platný výpočet.');
+                return;
+            }
+
+            orderItems.push({
+                id: Date.now() + Math.random(),
+                ...lastCalculation
+            });
+
+            renderOrderTable();
+            noteInput.value = '';
+            showToast(`Přidáno: ${lastCalculation.shapeName} (${formatNumber(lastCalculation.totalWeightKg)} kg)`);
+        }
+
+        /**
+         * Smaže položku podle ID
+         */
+        function removeItem(id) {
+            orderItems = orderItems.filter(item => item.id !== id);
+            renderOrderTable();
+        }
+
+        /**
+         * Vykreslí tabulku zakázky a přepočítá celkový součet hmotnosti
+         */
+        function renderOrderTable() {
+            if (orderItems.length === 0) {
+                itemsTableBody.innerHTML = `
+                    <tr id="emptyStateRow">
+                        <td colspan="7" class="py-8 px-4 text-center text-slate-400 text-sm">
+                            Zatím jste nepřidali žádnou položku. Nastavte rozměry výše a klikněte na <strong class="text-amber-400">Přidat do seznamu položek</strong>.
+                        </td>
+                    </tr>
+                `;
+                orderTotalWeight.textContent = '0,00 kg';
+                clearListBtn.classList.add('hidden');
+                exportExcelBtn.disabled = true;
+                exportCsvBtn.disabled = true;
+                return;
+            }
+
+            clearListBtn.classList.remove('hidden');
+            exportExcelBtn.disabled = false;
+            exportCsvBtn.disabled = false;
+            let sumWeight = 0;
+
+            itemsTableBody.innerHTML = orderItems.map(item => {
+                sumWeight += item.totalWeightKg;
+                const noteHtml = item.note ? `<div class="text-xs text-amber-400/90 mt-0.5">${escapeHtml(item.note)}</div>` : '';
+                return `
+                    <tr class="hover:bg-slate-700/30 transition">
+                        <td class="py-3 px-4 font-medium text-white">
+                            ${escapeHtml(item.shapeName)}
+                            ${noteHtml}
+                        </td>
+                        <td class="py-3 px-4 text-slate-300">
+                            ${escapeHtml(item.materialName)}
+                            <span class="block text-[11px] text-slate-500">${formatNumber(item.density, 2)} g/cm³</span>
+                        </td>
+                        <td class="py-3 px-4 text-slate-300 font-mono text-xs">${escapeHtml(item.dimSummary)}</td>
+                        <td class="py-3 px-4 text-right text-slate-200 tabular-nums">${item.qty} ks</td>
+                        <td class="py-3 px-4 text-right text-slate-300 tabular-nums">${formatNumber(item.unitWeightKg, 2)}</td>
+                        <td class="py-3 px-4 text-right font-bold text-amber-400 tabular-nums">${formatNumber(item.totalWeightKg, 2)}</td>
+                        <td class="py-3 px-4 text-center">
+                            <button type="button" onclick="removeItem(${item.id})" title="Smazat položku" class="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-rose-500/15 rounded-lg transition cursor-pointer">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            orderTotalWeight.textContent = `${formatNumber(sumWeight, 2)} kg`;
+        }
+
+        /**
+         * Vrátí dnešní datum ve formátu YYYY-MM-DD pro pojmenování exportovaného souboru
+         */
+        function getTodayDateString() {
+            const d = new Date();
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        /**
+         * Export seznamu zakázky do skutečného Excel souboru (.xlsx) přes knihovnu SheetJS
+         */
+        function exportToExcel() {
+            if (orderItems.length === 0) {
+                showToast('Seznam zakázky je prázdný.');
+                return;
+            }
+
+            if (typeof XLSX === 'undefined') {
+                showToast('Knihovna pro Excel není dostupná, použijte Export CSV.');
+                return;
+            }
+
+            const headers = [
+                'Položka',
+                'Tvar',
+                'Materiál',
+                'Rozměry (mm)',
+                'Počet ks',
+                'Hmotnost 1 ks (kg)',
+                'Celkem (kg)'
+            ];
+
+            let totalQty = 0;
+            let totalWeight = 0;
+
+            const rows = orderItems.map(item => {
+                totalQty += item.qty;
+                totalWeight += item.totalWeightKg;
+                return [
+                    item.note || '-',
+                    item.shapeName,
+                    `${item.materialName} (${item.density.toFixed(2)} g/cm³)`,
+                    item.dimSummary,
+                    item.qty,
+                    Number(item.unitWeightKg.toFixed(2)),
+                    Number(item.totalWeightKg.toFixed(2))
+                ];
+            });
+
+            // Součtový řádek na konci tabulky
+            const totalRow = [
+                'CELKEM',
+                '',
+                '',
+                '',
+                totalQty,
+                '',
+                Number(totalWeight.toFixed(2))
+            ];
+
+            const worksheetData = [headers, ...rows, totalRow];
+            const ws = XLSX.utils.aoa_to_sheet(worksheetData);
+
+            // Nastavení přehledných šířek sloupců
+            ws['!cols'] = [
+                { wch: 24 },
+                { wch: 16 },
+                { wch: 28 },
+                { wch: 18 },
+                { wch: 10 },
+                { wch: 18 },
+                { wch: 14 }
+            ];
+
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Seznam zakázky');
+
+            const fileName = `zakazka_hmotnost_${getTodayDateString()}.xlsx`;
+            XLSX.writeFile(wb, fileName);
+            showToast(`Exportováno do ${fileName}`);
+        }
+
+        /**
+         * Záložní export do CSV (UTF-8 BOM + středník pro český Excel i offline použití)
+         */
+        function exportToCsv() {
+            if (orderItems.length === 0) {
+                showToast('Seznam zakázky je prázdný.');
+                return;
+            }
+
+            const escapeCsvCell = (val) => {
+                const str = String(val ?? '');
+                if (str.includes(';') || str.includes('"') || str.includes('\n')) {
+                    return `"${str.replace(/"/g, '""')}"`;
+                }
+                return str;
+            };
+
+            const formatCsvNum = (num) => Number(num).toFixed(2).replace('.', ',');
+
+            const headers = [
+                'Položka',
+                'Tvar',
+                'Materiál',
+                'Rozměry (mm)',
+                'Počet ks',
+                'Hmotnost 1 ks (kg)',
+                'Celkem (kg)'
+            ];
+
+            let totalQty = 0;
+            let totalWeight = 0;
+
+            const lines = [headers.map(escapeCsvCell).join(';')];
+
+            orderItems.forEach(item => {
+                totalQty += item.qty;
+                totalWeight += item.totalWeightKg;
+                const row = [
+                    item.note || '-',
+                    item.shapeName,
+                    `${item.materialName} (${formatCsvNum(item.density)} g/cm³)`,
+                    item.dimSummary,
+                    item.qty,
+                    formatCsvNum(item.unitWeightKg),
+                    formatCsvNum(item.totalWeightKg)
+                ];
+                lines.push(row.map(escapeCsvCell).join(';'));
+            });
+
+            // Součtový řádek
+            lines.push([
+                'CELKEM',
+                '',
+                '',
+                '',
+                totalQty,
+                '',
+                formatCsvNum(totalWeight)
+            ].map(escapeCsvCell).join(';'));
+
+            // UTF-8 BOM (\uFEFF) zajistí správnou českou diakritiku v Excelu
+            const csvContent = '\uFEFF' + lines.join('\r\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+
+            const link = document.createElement('a');
+            const fileName = `zakazka_hmotnost_${getTodayDateString()}.csv`;
+            link.href = url;
+            link.setAttribute('download', fileName);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast(`Exportováno do ${fileName}`);
+        }
+
+        addToListBtn.addEventListener('click', addCurrentItemToList);
+        exportExcelBtn.addEventListener('click', exportToExcel);
+        exportCsvBtn.addEventListener('click', exportToCsv);
+        clearListBtn.addEventListener('click', () => {
+            orderItems = [];
+            renderOrderTable();
+        });
+
+        // Inicializace po načtení
+        renderDimensionInputs();
+    </script>
+</body>
+</html>
