@@ -105,7 +105,7 @@
                         </label>
                         <select id="materialSelect" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition">
                             <option value="7.85" data-name="Ocel (S235/S355)">Ocel — 7.85 g/cm³</option>
-                            <option value="8.00" data-name="Nerez 304/316L">Nerez 304/316L — 8.00 g/cm³</option>
+                            <option value="8.00" data-name="Nerez 304/316L" selected>Nerez 304/316L — 8.00 g/cm³</option>
                             <option value="2.70" data-name="Hliník (Al)">Hliník — 2.70 g/cm³</option>
                             <option value="8.96" data-name="Měď (Cu)">Měď — 8.96 g/cm³</option>
                             <option value="8.50" data-name="Mosaz (CuZn)">Mosaz — 8.50 g/cm³</option>
@@ -116,7 +116,7 @@
                         <label for="densityInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
                             Hustota (g/cm³)
                         </label>
-                        <input type="number" id="densityInput" step="0.01" min="0.1" value="7.85" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition">
+                        <input type="number" id="densityInput" step="0.01" min="0.1" value="8.00" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition">
                     </div>
                 </div>
 
@@ -269,9 +269,9 @@
                 plech: {
                     name: 'Plech / Tabule',
                     fields: [
-                        { id: 'length', label: 'Délka (L)', defaultVal: 1000, placeholder: 'mm' },
-                        { id: 'width', label: 'Šířka (B)', defaultVal: 500, placeholder: 'mm' },
-                        { id: 'thickness', label: 'Tloušťka (t)', defaultVal: 5, placeholder: 'mm' }
+                        { id: 'length', label: 'Délka (L)', defaultVal: 2000, placeholder: 'mm' },
+                        { id: 'width', label: 'Šířka (B)', defaultVal: 1000, placeholder: 'mm' },
+                        { id: 'thickness', label: 'Tloušťka (t)', defaultVal: 1, placeholder: 'mm' }
                     ]
                 },
                 kulatina: {
@@ -993,6 +993,10 @@
             }
 
             // Inicializace po načtení
+            if (materialSelect && densityInput) {
+                materialSelect.value = '8.00';
+                densityInput.value = '8.00';
+            }
             renderDimensionInputs();
             renderOrderTable();
         });
